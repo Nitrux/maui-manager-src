@@ -12,6 +12,8 @@ using namespace MauiMan;
 ThemeManager::ThemeManager(QObject *parent) : QObject(parent)
   ,m_settings(new MauiMan::SettingsStore(this))
 {
+    connect(m_settings, &SettingsStore::settingsChanged, this, &ThemeManager::reloadSettings);
+
     auto server = MauiManUtils::instance();
     if (server->serverRunning())
         this->setConnections();
@@ -310,7 +312,9 @@ void ThemeManager::setStyleType(int newStyleType)
     if (!sync(QStringLiteral("setStyleType"), newStyleType))
     {
         // Persist locally only when DBus write fails/unavailable.
+        m_settings->beginModule(QStringLiteral("Theme"));
         m_settings->save(QStringLiteral("StyleType"), m_styleType);
+        m_settings->endModule();
     }
     Q_EMIT styleTypeChanged(m_styleType);
 }
